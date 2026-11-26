@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Desafio: Cofre Secreto</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: #101827;
+      --panel: #1b2940;
+      --text: #f4f7fb;
+      --muted: #b7c4d8;
+      --accent: #55d6a5;
+      --warning: #ffca5c;
+      --danger: #ff7777;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(ellipse at top, #263c5e 0%, transparent 58%),
+        var(--background);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+
+    .game {
+      width: min(100%, 480px);
+      padding: 32px;
+      border: 1px solid #ffffff20;
+      border-radius: 24px;
+      background: var(--panel);
+      box-shadow: 0 24px 70px #0006;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.8rem, 6vw, 2.4rem);
+    }
+
+    .intro,
+    .hint {
+      color: var(--muted);
+    }
+
+    .safe-art {
+      width: min(100%, 230px);
+      margin: 22px auto;
+      transition: transform 300ms ease, filter 300ms ease;
+    }
+
+    .safe-art svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .safe-open {
+      display: none !important;
+    }
+
+    .game.unlocked .safe-closed {
+      display: none;
+    }
+
+    .game.unlocked .safe-open {
+      display: block !important;
+    }
+
+    .game.unlocked .safe-art {
+      transform: scale(1.06) rotate(-2deg);
+      filter: drop-shadow(0 0 18px #55d6a588);
+    }
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: 700;
+      text-align: left;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      border: 2px solid #ffffff35;
+      border-radius: 12px;
+      background: #101827;
+      color: var(--text);
+      font: inherit;
+      font-size: 1.1rem;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      outline: 3px solid #55d6a533;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    button {
+      min-height: 48px;
+      padding: 12px 16px;
+      border: 0;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #10251e;
+      cursor: pointer;
+      font: inherit;
+      font-weight: 800;
+      transition: transform 150ms ease, opacity 150ms ease;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .secondary {
+      border: 1px solid #ffffff35;
+      background: transparent;
+      color: var(--text);
+    }
+
+    .message {
+      min-height: 1.6em;
+      margin: 18px 0 8px;
+      font-weight: 800;
+    }
+
+    .attempts {
+      margin: 0;
+      color: var(--muted);
+    }
+
+    .attempts.warning {
+      color: var(--warning);
+      animation: pulse 800ms ease-in-out infinite alternate;
+    }
+
+    .hint {
+      margin: 20px 0 0;
+      font-size: 0.9rem;
+    }
+
+    .overview {
+      position: fixed;
+      z-index: 10;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: #050911c9;
+    }
+
+    .overview[hidden] {
+      display: none;
+    }
+
+    .dialog {
+      width: min(100%, 400px);
+      padding: 32px;
+      border: 1px solid #55d6a588;
+      border-radius: 22px;
+      background: #1b2940;
+      box-shadow: 0 20px 80px #0009;
+      animation: appear 250ms ease-out;
+      text-align: center;
+    }
+
+    .dialog h2 {
+      margin: 0 0 10px;
+      color: var(--accent);
+      font-size: 2rem;
+    }
+
+    .dialog p {
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .dialog button {
+      width: 100%;
+      margin-top: 12px;
+    }
+
+    @keyframes pulse {
+      to { transform: scale(1.04); }
+    }
+
+    @keyframes appear {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @media (max-width: 420px) {
+      .game { padding: 24px 18px; }
+      .buttons { grid-template-columns: 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game" id="game">
+    <h1>🔐 Cofre Secreto</h1>
+    <p class="intro">Descubra a senha numérica entre 1 e 50 para abrir o cofre.</p>
+
+    <div class="safe-art" aria-label="Ilustração do cofre">
+      <svg class="safe-closed" viewBox="0 0 220 220" role="img" aria-label="Cofre bloqueado">
+        <defs>
+          <linearGradient id="closedMetal" x1="0" x2="1" y1="0" y2="1">
+            <stop offset="0" stop-color="#8da7c5"/>
+            <stop offset="1" stop-color="#405774"/>
+          </linearGradient>
+        </defs>
+        <rect x="28" y="24" width="164" height="172" rx="18" fill="url(#closedMetal)" stroke="#d7e5f5" stroke-width="5"/>
+        <rect x="43" y="39" width="134" height="142" rx="12" fill="#263951" stroke="#b6c9df" stroke-width="4"/>
+        <circle cx="110" cy="106" r="39" fill="#7189a5" stroke="#d7e5f5" stroke-width="5"/>
+        <circle cx="110" cy="106" r="27" fill="#273a52" stroke="#d7e5f5" stroke-width="3"/>
+        <path d="M110 82v24l16 12" fill="none" stroke="#f4f7fb" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="110" cy="106" r="5" fill="#55d6a5"/>
+        <rect x="167" y="92" width="9" height="28" rx="4" fill="#d7e5f5"/>
+        <circle cx="54" cy="50" r="4" fill="#d7e5f5"/>
+        <circle cx="166" cy="50" r="4" fill="#d7e5f5"/>
+        <circle cx="54" cy="170" r="4" fill="#d7e5f5"/>
+        <circle cx="166" cy="170" r="4" fill="#d7e5f5"/>
+      </svg>
+
+      <svg class="safe-open" viewBox="0 0 220 220" role="img" aria-label="Cofre aberto">
+        <defs>
+          <linearGradient id="openMetal" x1="0" x2="1" y1="0" y2="1">
+            <stop offset="0" stop-color="#8da7c5"/>
+            <stop offset="1" stop-color="#405774"/>
+          </linearGradient>
+        </defs>
+        <rect x="55" y="44" width="130" height="145" rx="15" fill="url(#openMetal)" stroke="#d7e5f5" stroke-width="5"/>
+        <rect x="70" y="59" width="100" height="115" rx="10" fill="#263951" stroke="#b6c9df" stroke-width="4"/>
+        <path d="M58 62 25 37q-8-6-12 3L4 57q-3 7 4 12l44 38 8-45Z" fill="#7189a5" stroke="#d7e5f5" stroke-width="5"/>
+        <circle cx="120" cy="113" r="26" fill="#273a52" stroke="#55d6a5" stroke-width="4"/>
+        <path d="m108 113 9 9 17-20" fill="none" stroke="#55d6a5" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="m35 23 4-13m-25 34L2 40m50-15 12-8m113 7 5-12m9 39 13-4" stroke="#ffca5c" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="82" cy="86" r="4" fill="#ffca5c"/>
+        <circle cx="153" cy="143" r="4" fill="#ffca5c"/>
+      </svg>
+    </div>
+
+    <form id="guess-form">
+      <label for="guess">Digite sua tentativa</label>
+      <input
+        id="guess"
+        type="number"
+        min="1"
+        max="50"
+        step="1"
+        inputmode="numeric"
+        placeholder="Ex.: 25"
+        required
+      >
+
+      <div class="buttons">
+        <button id="try-button" type="submit">Tentar abrir</button>
+        <button class="secondary" id="restart-button" type="button">Reiniciar</button>
+      </div>
+    </form>
+
+    <p class="message" id="message" aria-live="polite">Boa sorte!</p>
+    <p class="attempts" id="attempts" aria-live="polite">Tentativas restantes: 7</p>
+    <p class="hint">Você tem até 7 tentativas. Fique de olho nas dicas!</p>
+  </main>
+
+  <div class="overview" id="overview" role="dialog" aria-modal="true" aria-labelledby="dialog-title" hidden>
+    <div class="dialog">
+      <h2 id="dialog-title">Cofre desbloqueado!</h2>
+      <p id="result-text"></p>
+      <button id="play-again-button" type="button">Jogar novamente</button>
+    </div>
+  </div>
+
+  <script>
+    const MAX_ATTEMPTS = 7;
+
+    const game = document.querySelector("#game");
+    const form = document.querySelector("#guess-form");
+    const input = document.querySelector("#guess");
+    const message = document.querySelector("#message");
+    const attemptsText = document.querySelector("#attempts");
+    const tryButton = document.querySelector("#try-button");
+    const overview = document.querySelector("#overview");
+    const dialogTitle = document.querySelector("#dialog-title");
+    const resultText = document.querySelector("#result-text");
+
+    let secretNumber;
+    let attempts;
+
+    function startGame() {
+      // Math.random() retorna um número de 0 (inclusivo) até 1 (exclusivo).
+      // Multiplicamos por 50, arredondamos para baixo e somamos 1: resultado de 1 a 50.
+      secretNumber = 3;
+      attempts = 0;
+
+      game.classList.remove("unlocked");
+      input.disabled = false;
+      input.value = "";
+      tryButton.disabled = false;
+      message.textContent = "Boa sorte!";
+      attemptsText.textContent = `Tentativas restantes: ${MAX_ATTEMPTS}`;
+      attemptsText.classList.remove("warning");
+      overview.hidden = true;
+      input.focus();
+    }
+
+    function finishGame(won) {
+      input.disabled = true;
+      tryButton.disabled = true;
+
+      if (won) {
+        game.classList.add("unlocked");
+        dialogTitle.textContent = "Cofre desbloqueado!";
+        resultText.textContent =
+          `Você descobriu a senha em ${attempts} ${attempts === 1 ? "tentativa" : "tentativas"}.`;
+      } else {
+        dialogTitle.textContent = "Fim de jogo!";
+        resultText.textContent =
+          `Suas 7 tentativas acabaram. A senha era ${secretNumber}.`;
+      }
+
+      overview.hidden = false;
+      document.querySelector("#play-again-button").focus();
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+
+      const guess = Number(input.value);
+
+      if (!Number.isInteger(guess) || guess < 1 || guess > 50) {
+        message.textContent = "Digite um número inteiro entre 1 e 50.";
+        input.focus();
+        return;
+      }
+
+      attempts++;
+      const remaining = MAX_ATTEMPTS - attempts;
+      attemptsText.textContent =
+        `Tentativas restantes: ${remaining} · Tentativas usadas: ${attempts}`;
+
+      if (guess === secretNumber) {
+        message.textContent = "Senha correta!";
+        finishGame(true);
+        return;
+      }
+
+      if (guess < secretNumber) {
+        message.textContent = "A senha é maior!";
+      } else {
+        message.textContent = "A senha é menor!";
+      }
+
+      if (remaining === 2) {
+        attemptsText.classList.add("warning");
+        message.textContent += " Atenção: restam apenas 2 tentativas!";
+      }
+
+      if (remaining === 0) {
+        finishGame(false);
+        return;
+      }
+
+      input.value = "";
+      input.focus();
+    });
+
+    document.querySelector("#restart-button").addEventListener("click", startGame);
+    document.querySelector("#play-again-button").addEventListener("click", startGame);
+
+    startGame();
+  </script>
+</body>
+</html>
